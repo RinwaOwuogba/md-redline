@@ -57,6 +57,15 @@ export default defineConfig({
     // /__mdr__ always reaches us regardless of how localhost resolves.
     host: '127.0.0.1',
     port: serverPort,
+    // Vite refuses requests whose Host header it does not recognise, which blocks reaching the dev
+    // server through any reverse proxy — `tailscale serve`, an nginx front, an SSH tunnel with a
+    // hostname. Rather than hardcode one deployment's name into the repo, honour the SAME
+    // MD_REDLINE_ALLOWED_HOSTS the API server already uses for its own Host check, so one setting
+    // covers both halves of a dev session instead of two that can disagree.
+    allowedHosts: (process.env.MD_REDLINE_ALLOWED_HOSTS ?? '')
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean),
     proxy: {
       '/api': `http://127.0.0.1:${apiPort}`,
     },

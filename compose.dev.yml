@@ -1,0 +1,37 @@
+services:
+  mdr:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    # network_mode host, NOT published ports. vite.config.ts pins the dev server to
+    # host: '127.0.0.1' (deliberately — the CLI probes /__mdr__ on loopback), so inside a bridged
+    # container it would bind container-loopback and no port publish could reach it. Host
+    # networking makes container-loopback the host's loopback, so 6373/5188 land exactly where
+    # `tailscale serve` already looks. Same reason argus-chrome runs this way (see CLAUDE.md).
+    network_mode: host
+    user: "1000:1000"
+    working_dir: /home/dev/md-redline
+    environment:
+      HOME: /home/dev
+      MD_REDLINE_HOME: /home/dev
+      NO_UPDATE_NOTIFIER: "1"
+      # The server binds loopback and has no auth of its own; it is reached over the tailnet via
+      # `tailscale serve`, so its Host-header check has to accept that name.
+      MD_REDLINE_ALLOWED_HOSTS: "workspace.tail149c36.ts.net,workspace"
+    volumes:
+      - /home/dev/md-redline:/home/dev/md-redline
+      # Named volume OVER the bind mount: this is what keeps ~48 packages of toolchain off the
+      # host filesystem while still letting the container resolve them.
+      - mdr_node_modules:/home/dev/md-redline/node_modules
+      # The documents under review. Absolute paths again — must match the host exactly.
+      - /home/dev/redline-trial:/home/dev/redline-trial
+      - /home/dev/.md-redline.json:/home/dev/.md-redline.json
+      # HOME exists in the container only as the parent of the bind mounts above, so it is
+      # root-owned and uid 1000 cannot write there — npm fails on its cache/log dir before it
+      # installs anything. A volume makes HOME writable and keeps the npm cache off the host too.
+      - mdr_home:/home/dev/.npm
+    command: npm run dev
+
+volumes:
+  mdr_node_modules:
+  mdr_home:
