@@ -13,7 +13,7 @@ services:
     working_dir: /home/dev/md-redline
     environment:
       HOME: /home/dev
-      MD_REDLINE_HOME: /home/dev
+      MD_REDLINE_HOME: /home/dev/.mdr-home
       NO_UPDATE_NOTIFIER: "1"
       # The server binds loopback and has no auth of its own; it is reached over the tailnet via
       # `tailscale serve`, so its Host-header check has to accept that name.
@@ -25,7 +25,12 @@ services:
       - mdr_node_modules:/home/dev/md-redline/node_modules
       # The documents under review. Absolute paths again — must match the host exactly.
       - /home/dev/redline-trial:/home/dev/redline-trial
-      - /home/dev/.md-redline.json:/home/dev/.md-redline.json
+      # A DIRECTORY, not the single .md-redline.json file. md-redline writes its prefs by
+      # write-temp-then-rename, which cannot work across a single-file bind mount — the symptom is
+      # a 500 on /api/preferences with no other clue. Mounting the containing directory makes the
+      # rename an ordinary intra-directory operation. It also gives the container its own trust
+      # config, separate from the host's.
+      - /home/dev/.mdr-home:/home/dev/.mdr-home
       # HOME exists in the container only as the parent of the bind mounts above, so it is
       # root-owned and uid 1000 cannot write there — npm fails on its cache/log dir before it
       # installs anything. A volume makes HOME writable and keeps the npm cache off the host too.

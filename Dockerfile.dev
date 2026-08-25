@@ -20,10 +20,10 @@ RUN apt-get update \
 # Create HOME and the mount points IN THE IMAGE, owned by uid 1000. Docker seeds a named volume
 # from the image path it covers — if that path does not exist, the volume is created root-owned and
 # uid 1000 cannot write to it (npm dies on its cache dir before installing anything).
-RUN mkdir -p /home/dev/.npm /home/dev/md-redline/node_modules /home/dev/redline-trial \
+RUN mkdir -p /home/dev/.npm /home/dev/md-redline/node_modules /home/dev/redline-trial /home/dev/.mdr-home \
  && chown -R 1000:1000 /home/dev
 
 WORKDIR /home/dev/md-redline
 ENV HOME=/home/dev \
-    MD_REDLINE_HOME=/home/dev \
+    MD_REDLINE_HOME=/home/dev/.mdr-home \
     NO_UPDATE_NOTIFIER=1
