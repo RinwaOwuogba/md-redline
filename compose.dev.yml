@@ -24,7 +24,7 @@ services:
       # host filesystem while still letting the container resolve them.
       - mdr_node_modules:/home/dev/md-redline/node_modules
       # The documents under review. Absolute paths again — must match the host exactly.
-      - /home/dev/redline-trial:/home/dev/redline-trial
+      - /home/dev/plans:/home/dev/plans
       # A DIRECTORY, not the single .md-redline.json file. md-redline writes its prefs by
       # write-temp-then-rename, which cannot work across a single-file bind mount — the symptom is
       # a 500 on /api/preferences with no other clue. Mounting the containing directory makes the
