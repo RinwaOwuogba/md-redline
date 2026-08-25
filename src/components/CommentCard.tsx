@@ -15,6 +15,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import type { CommentCardEditorState } from '../lib/comment-editor-state';
 import { timeAgo } from '../lib/time-ago';
 import { ActionButton } from './ActionButton';
+import { MarkdownText } from './MarkdownText';
 
 interface Props {
   comment: MdComment;
@@ -134,7 +135,9 @@ export const CommentCard = memo(function CommentCard({
   const [replyText, setReplyText] = useState('');
   const [editReplyText, setEditReplyText] = useState('');
   const [isTextExpanded, setIsTextExpanded] = useState(false);
-  const textRef = useRef<HTMLParagraphElement>(null);
+  // A div, not a p: the body is rendered markdown now and may contain block elements
+  // (lists, tables, fenced blocks), which are invalid inside <p>.
+  const textRef = useRef<HTMLDivElement>(null);
   const [isClamped, setIsClamped] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
@@ -437,14 +440,13 @@ export const CommentCard = memo(function CommentCard({
           </div>
         ) : (
           <div>
-            <p
-              ref={textRef}
-              className={`text-sm leading-relaxed whitespace-pre-wrap ${
+            <MarkdownText
+              text={comment.text}
+              innerRef={textRef}
+              className={`mdr-comment-md text-sm leading-relaxed ${
                 isResolved ? 'text-content-muted line-through' : 'text-content'
               } ${!isTextExpanded ? 'line-clamp-4' : ''}`}
-            >
-              {comment.text}
-            </p>
+            />
             {(isClamped || isTextExpanded) && (
               <button
                 onClick={(e) => {
@@ -631,9 +633,10 @@ export const CommentCard = memo(function CommentCard({
                   </div>
                 ) : (
                   <>
-                    <p className="text-content-secondary leading-relaxed whitespace-pre-wrap">
-                      {reply.text}
-                    </p>
+                    <MarkdownText
+                      text={reply.text}
+                      className="mdr-comment-md text-content-secondary leading-relaxed"
+                    />
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="min-w-0 flex flex-1 items-center gap-1 text-content-muted">
                         <span

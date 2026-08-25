@@ -352,7 +352,11 @@ describe('clamp re-check', () => {
   it('re-checks clamping when the text element resizes', () => {
     renderCard({});
     const textEl = screen.getByText(baseComment.text);
-    expect(resizeObserverObserved).toContain(textEl);
+    // The body is rendered markdown now, so the element that is MEASURED is the container the
+    // markdown was written into, and the text sits in a child (<p>, <li>, a table cell…). The
+    // requirement is unchanged — a resize of the body must re-check the clamp — so assert that,
+    // rather than that the measured node is literally the one holding the text.
+    expect(resizeObserverObserved.some((el) => el === textEl || el.contains(textEl))).toBe(true);
   });
 });
 
