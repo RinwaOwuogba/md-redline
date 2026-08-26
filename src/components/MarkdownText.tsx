@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { renderMarkdown } from '../markdown/pipeline';
 import { sanitizeRenderedMarkdown } from '../lib/sanitize-html';
+import { usePersistedTheme } from '../hooks/useThemePersistence';
+import { useMermaidRenderer } from '../hooks/useMermaidRenderer';
 
 interface MarkdownTextProps {
   text: string;
@@ -63,6 +65,10 @@ function collapseFencedBlocks(root: HTMLElement) {
 export function MarkdownText({ text, className, innerRef, expanded = false }: MarkdownTextProps) {
   const localRef = useRef<HTMLDivElement>(null);
   const ref = innerRef ?? localRef;
+  const theme = usePersistedTheme();
+  // The same hook the document viewer uses, so a diagram in a comment and the identical diagram in
+  // the document are drawn by one implementation and share its cache.
+  const svgMap = useMermaidRenderer(text ?? '', theme ?? 'system');
 
   useEffect(() => {
     const el = ref.current;
@@ -75,8 +81,36 @@ export function MarkdownText({ text, className, innerRef, expanded = false }: Ma
     // then DOMPurify over the output. innerHTML through a ref rather than
     // dangerouslySetInnerHTML, so React never diffs against nodes we wrote ourselves.
     el.innerHTML = sanitizeRenderedMarkdown(html);
+    // Record each diagram's source on the <pre> BEFORE anything replaces its contents. The async
+    // pass below swaps the code block for an SVG, and after that there is no `code.language-mermaid`
+    // left to read the source back from.
+    for (const pre of el.querySelectorAll('pre')) {
+      const code = pre.querySelector('code.language-mermaid');
+      if (code) pre.dataset.mermaidSource = (code.textContent ?? '').trim();
+    }
     if (!expanded) collapseFencedBlocks(el);
   }, [text, ref, expanded]);
+
+  // Draw the diagrams once mermaid has rendered them. Separate effect because rendering is async:
+  // the markup above must exist first, and svgMap arrives later.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || svgMap.size === 0) return;
+    for (const pre of el.querySelectorAll<HTMLElement>('pre[data-mermaid-source]')) {
+      const source = pre.dataset.mermaidSource ?? '';
+      const result = svgMap.get(source);
+      if (!result?.svg) continue;
+      if (pre.querySelector('.mermaid-svg')) continue; // already drawn
+      const holder = document.createElement('div');
+      holder.className = 'mermaid-svg';
+      // Already DOMPurify-sanitized inside mermaid-renderer.ts, same as the document viewer.
+      holder.innerHTML = result.svg;
+      // Replace the CONTENTS, not the <pre> itself: the collapse marker holds a reference to this
+      // element and toggles its `hidden`, so swapping the node out would orphan that control.
+      pre.replaceChildren(holder);
+      pre.classList.add('mdr-mermaid-rendered');
+    }
+  }, [svgMap, text, ref, expanded]);
 
   return <div ref={ref} className={className} />;
 }

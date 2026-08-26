@@ -1548,3 +1548,16 @@ body {
   background: var(--theme-bg-inset);
   color: var(--theme-text-muted);
 }
+
+/* A rendered diagram lives inside the <pre> that held its source, so the collapse marker keeps a
+   stable element to hide and show. Strip the code-block chrome once the SVG is in. */
+.mdr-comment-md pre.mdr-mermaid-rendered {
+  background: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+.mdr-comment-md pre.mdr-mermaid-rendered .mermaid-svg svg {
+  max-width: 100%;
+  height: auto;
+}

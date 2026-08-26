@@ -447,7 +447,7 @@ describe('editing shows source, not rendered output', () => {
     const comment: MdComment = { ...baseComment, text: MD };
     renderCard({
       comment,
-      editor: { mode: 'comment-edit', commentId: comment.id, token: 1 },
+      editor: { mode: 'comment-edit', token: 1 },
     });
     const ta = document.querySelector('textarea') as HTMLTextAreaElement;
     expect(ta).not.toBeNull();
@@ -463,7 +463,7 @@ describe('editing shows source, not rendered output', () => {
     } as MdComment;
     renderCard({
       comment,
-      editor: { mode: 'reply-edit', commentId: comment.id, replyId: 'r1', token: 1 },
+      editor: { mode: 'reply-edit', replyId: 'r1', token: 1 },
     });
     const ta = document.querySelector('textarea') as HTMLTextAreaElement;
     expect(ta.value).toBe(MD);
