@@ -14,6 +14,10 @@ services:
     environment:
       HOME: /home/dev
       MD_REDLINE_HOME: /home/dev/.mdr-home
+      # Open the explorer on the plans directory, not on the fork's own source tree. Without this
+      # the server's cwd (its source checkout) is implicitly trusted and listed — see
+      # createApp in server/index.ts.
+      MD_REDLINE_CWD: /home/dev/plans
       NO_UPDATE_NOTIFIER: "1"
       # The server binds loopback and has no auth of its own; it is reached over the tailnet via
       # `tailscale serve`, so its Host-header check has to accept that name.

@@ -1524,6 +1524,12 @@ const updateChecker = createUpdateChecker({
 
 export const app = createApp({
   staticDir: detectStaticDir(),
+  // Which directory the file explorer opens on, and which is implicitly readable alongside
+  // `trustedRoots`. It defaults to process.cwd(), which is right when a person runs `mdr` from
+  // the folder they want to review — and wrong when the server runs from its own source tree
+  // (a container, a service unit), where it puts the codebase in the explorer and makes its
+  // markdown readable to anyone who can reach the port.
+  cwd: process.env.MD_REDLINE_CWD || undefined,
   defaultTrustHome: true,
   getLatestVersion: updatesEnabled ? updateChecker.getLatest : undefined,
   isUpdateCheckPending: updatesEnabled ? updateChecker.isPending : undefined,

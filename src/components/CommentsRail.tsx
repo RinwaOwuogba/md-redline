@@ -15,6 +15,8 @@ import {
 } from './CommentListSurface';
 
 interface CommentsRailProps {
+  /** Computed by pageGeometry: RAIL at the floor, wider where the canvas has room to spare. */
+  railWidth?: number;
   density: RailDensity;
   scrollRef: React.RefObject<HTMLElement | null>;
   layout: MarginLayout;
@@ -55,7 +57,7 @@ interface CommentsRailProps {
  * caller only decides whether the rail can show at all.
  */
 export function CommentsRail(props: CommentsRailProps) {
-  const { density, scrollRef } = props;
+  const { density, scrollRef, railWidth } = props;
 
   // When anchored density has no cards to place, the page geometry collapses
   // the gutter so the rail root now overlaps the prose. It is invisible
@@ -82,7 +84,7 @@ export function CommentsRail(props: CommentsRailProps) {
     <div
       data-comments-rail
       className={`absolute inset-y-0${anchoredEmpty ? ' pointer-events-none' : ''}`}
-      style={{ right: PAD_R, width: RAIL }}
+      style={{ right: PAD_R, width: railWidth ?? RAIL }}
     >
       {density === 'list' ? (
         <div

@@ -1,18 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import {
-  pageGeometry,
-  PAD_L,
-  COL_MAX,
-  COL_MIN,
-  RAIL_FOOTPRINT,
-  DOC_WIDTH_COLS,
-} from './page-geometry';
+import { pageGeometry, PAD_L, COL_MAX, COL_MIN, RAIL_FOOTPRINT, DOC_WIDTH_COLS, RAIL, RAIL_MAX } from './page-geometry';
 
 describe('pageGeometry', () => {
   it('shows the rail at full column width when there is room', () => {
-    // 48 + 672 + 360 = 1080; give it more than that
+    // The column caps at 672, and the leftover canvas goes to the rail rather than to margin:
+    // spare = 1400 - 48 - 672 - 56 - 280 - 24 = 320, capped at RAIL_MAX - RAIL = 280.
+    // pageWidth = 48 + 672 + 56 + 560 + 24 = 1360.
     const g = pageGeometry(1400, true);
-    expect(g).toEqual({ railFits: true, railShown: true, colWidth: 672, pageWidth: 1080 });
+    expect(g).toEqual({
+      railFits: true,
+      railShown: true,
+      colWidth: 672,
+      railWidth: RAIL_MAX,
+      pageWidth: 1360,
+    });
   });
 
   it('shrinks the column continuously before hiding the rail', () => {
@@ -39,7 +40,7 @@ describe('pageGeometry', () => {
 
   it('caps the no-rail page at 768', () => {
     const g = pageGeometry(2000, false);
-    expect(g).toEqual({ railFits: true, railShown: false, colWidth: COL_MAX, pageWidth: 768 });
+    expect(g).toEqual({ railFits: true, railShown: false, colWidth: COL_MAX, railWidth: RAIL, pageWidth: 768 });
   });
 
   it('railAllowed=false forces the no-rail layout but still reports the width fit', () => {
@@ -84,10 +85,38 @@ describe('pageGeometry', () => {
   it('caps the column at the docWidth setting instead of COL_MAX', () => {
     expect(pageGeometry(2000, true, DOC_WIDTH_COLS.narrow).colWidth).toBe(520);
     expect(pageGeometry(2000, true, DOC_WIDTH_COLS.wide).colWidth).toBe(860);
-    // The wide page still fits: 48 + 860 + 360
-    expect(pageGeometry(2000, true, DOC_WIDTH_COLS.wide).pageWidth).toBe(1268);
+    // The sheet is no longer a fixed width: with the column capped at 860 there is still spare
+    // canvas at 2000, so the rail takes it up to RAIL_MAX. 48 + 860 + 56 + 560 + 24 = 1548.
+    expect(pageGeometry(2000, true, DOC_WIDTH_COLS.wide).pageWidth).toBe(1548);
     // The rail threshold is colMax-independent (COL_MIN governs it).
     expect(pageGeometry(888, true, DOC_WIDTH_COLS.wide).railFits).toBe(true);
     expect(pageGeometry(887, true, DOC_WIDTH_COLS.narrow).railFits).toBe(false);
+  });
+
+  it('keeps the rail at its floor when there is no spare canvas', () => {
+    // At the threshold every pixel is already spoken for, so the rail must not grow.
+    expect(pageGeometry(888, true).railWidth).toBe(RAIL);
+    expect(pageGeometry(1000, true).railWidth).toBe(RAIL);
+  });
+
+  it('gives leftover canvas to the rail once the column has capped', () => {
+    // Below the column cap, extra width goes to the column and the rail stays put.
+    expect(pageGeometry(1080, true).colWidth).toBe(COL_MAX);
+    expect(pageGeometry(1080, true).railWidth).toBe(RAIL);
+    // Past it, the rail takes the remainder one pixel at a time.
+    expect(pageGeometry(1180, true).railWidth).toBe(RAIL + 100);
+  });
+
+  it('never grows the rail past RAIL_MAX, however wide the screen', () => {
+    // The reason for a cap: a comment is short prose, and an unbounded rail becomes a second
+    // document column that is hard to read back.
+    for (const w of [1400, 2000, 3440, 5120]) {
+      expect(pageGeometry(w, true).railWidth).toBe(RAIL_MAX);
+    }
+  });
+
+  it('reports the floor width when the rail is not shown', () => {
+    expect(pageGeometry(2000, false).railWidth).toBe(RAIL);
+    expect(pageGeometry(600, true).railWidth).toBe(RAIL);
   });
 });

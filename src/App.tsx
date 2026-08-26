@@ -3146,6 +3146,7 @@ export default function App() {
                           </div>
                           {railShown && (
                             <CommentsRail
+                              railWidth={geometry.railWidth}
                               density={railDensity}
                               scrollRef={containerRef as RefObject<HTMLElement | null>}
                               layout={marginLayout}
