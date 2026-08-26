@@ -253,3 +253,34 @@ describe('commenting on the whole document', () => {
     expect(onAddDocumentComment).not.toHaveBeenCalled();
   });
 });
+
+describe('leaving the FIRST comment', () => {
+  it('offers the document-comment control when there are no comments yet', async () => {
+    // The control lived only in the populated header, which the empty state returns before
+    // reaching. So with nothing on the document there was no way to leave the first note — and a
+    // note about the document as a whole has no text to select as an alternative.
+    const onAddDocumentComment = vi.fn();
+    renderSurface({ comments: [], onAddDocumentComment });
+    expect(await waitFor(() => screen.getByLabelText('Comment on the whole document'))).not.toBeNull();
+  });
+
+  it('saves the first document note from the empty state', async () => {
+    const onAddDocumentComment = vi.fn();
+    renderSurface({ comments: [], onAddDocumentComment });
+    fireEvent.click(await waitFor(() => screen.getByLabelText('Comment on the whole document')));
+    const box = await waitFor(() => screen.getByPlaceholderText('A note about this document as a whole…'));
+    fireEvent.change(box, { target: { value: 'the first note' } });
+    fireEvent.click(screen.getByText('Comment'));
+    expect(onAddDocumentComment).toHaveBeenCalledWith('the first note');
+  });
+
+  it('the empty state no longer claims selecting text is the only way in', () => {
+    renderSurface({ comments: [], onAddDocumentComment: vi.fn() });
+    expect(document.body.textContent).not.toContain('add your first comment');
+  });
+
+  it('still shows no control when the surface cannot create one', () => {
+    renderSurface({ comments: [] });
+    expect(screen.queryByLabelText('Comment on the whole document')).toBeNull();
+  });
+});

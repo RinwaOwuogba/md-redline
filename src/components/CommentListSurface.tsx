@@ -288,6 +288,68 @@ export function CommentListSurface({
     ? filtered.filter((c) => getEffectiveStatus(c) === 'resolved')
     : [];
 
+  // Defined once and rendered in BOTH branches. The document-comment control used to live only
+  // in the populated header, which the empty state returns before reaching — so with no comments
+  // yet there was no way to leave the first one except by selecting text, and a note about the
+  // document as a whole has no text to select.
+  const docButton = onAddDocumentComment ? (
+    <button
+      type="button"
+      onClick={() => setDocComposing((v) => !v)}
+      title="Comment on the whole document"
+      aria-label="Comment on the whole document"
+      aria-expanded={docComposing}
+      className="shrink-0 rounded-md border border-border-subtle px-2 py-1.5 text-xs text-content-secondary hover:bg-tint hover:text-content"
+    >
+      + Doc
+    </button>
+  ) : null;
+
+  const docComposer =
+    onAddDocumentComment && docComposing ? (
+      <div className="px-3 pb-2" data-testid="doc-comment-composer">
+        <textarea
+          autoFocus
+          rows={3}
+          value={docText}
+          onChange={(e) => setDocText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              setDocComposing(false);
+              setDocText('');
+            }
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              saveDocComment();
+            }
+          }}
+          placeholder="A note about this document as a whole…"
+          aria-label="Comment on the whole document"
+          className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2 py-1.5 text-xs text-content focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        <div className="mt-1 flex justify-end gap-1.5">
+          <button
+            type="button"
+            className="rounded px-2 py-1 text-xs text-content-secondary hover:bg-tint"
+            onClick={() => {
+              setDocComposing(false);
+              setDocText('');
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!docText.trim()}
+            onClick={saveDocComment}
+            className="rounded bg-primary-bg px-2 py-1 text-xs text-primary-text hover:bg-primary-bg-strong disabled:opacity-50"
+          >
+            Comment
+          </button>
+        </div>
+      </div>
+    ) : null;
+
   if (comments.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-content-muted px-6">
@@ -306,8 +368,10 @@ export function CommentListSurface({
         </svg>
         <p className="text-sm font-medium text-content-secondary mb-1">No comments yet</p>
         <p className="text-xs text-center leading-relaxed">
-          Select text in the document to add your first comment
+          Select text in the document to comment on a phrase
         </p>
+        {docButton && <div className="mt-3">{docButton}</div>}
+        {docComposer && <div className="mt-2 w-full">{docComposer}</div>}
       </div>
     );
   }
@@ -357,66 +421,10 @@ export function CommentListSurface({
           placeholder="Search"
           className="flex-1 min-w-0 text-xs border border-border-subtle rounded-md px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent placeholder:text-content-muted bg-surface text-content"
         />
-        {onAddDocumentComment && (
-          // Every other way in starts from a text selection, so there was no way to say something
-          // about the plan as a whole — only to anchor it to an arbitrary phrase and then explain
-          // that it was not about that phrase.
-          <button
-            type="button"
-            onClick={() => setDocComposing((v) => !v)}
-            title="Comment on the whole document"
-            aria-label="Comment on the whole document"
-            aria-expanded={docComposing}
-            className="shrink-0 rounded-md border border-border-subtle px-2 py-1.5 text-xs text-content-secondary hover:bg-tint hover:text-content"
-          >
-            + Doc
-          </button>
-        )}
+        {docButton}
       </div>
 
-      {onAddDocumentComment && docComposing && (
-        <div className="px-3 pb-2" data-testid="doc-comment-composer">
-          <textarea
-            autoFocus
-            rows={3}
-            value={docText}
-            onChange={(e) => setDocText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setDocComposing(false);
-                setDocText('');
-              }
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                saveDocComment();
-              }
-            }}
-            placeholder="A note about this document as a whole…"
-            aria-label="Comment on the whole document"
-            className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2 py-1.5 text-xs text-content focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-          <div className="mt-1 flex justify-end gap-1.5">
-            <button
-              type="button"
-              className="rounded px-2 py-1 text-xs text-content-secondary hover:bg-tint"
-              onClick={() => {
-                setDocComposing(false);
-                setDocText('');
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!docText.trim()}
-              onClick={saveDocComment}
-              className="rounded bg-primary-bg px-2 py-1 text-xs text-primary-text hover:bg-primary-bg-strong disabled:opacity-50"
-            >
-              Comment
-            </button>
-          </div>
-        </div>
-      )}
+      {docComposer}
 
       {/* Comment list */}
       <div data-comment-list-scroll className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
