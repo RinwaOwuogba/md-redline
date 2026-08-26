@@ -435,3 +435,44 @@ describe('CommentCard — anchor badges', () => {
     expect(screen.queryByText('Changed')).toBeNull();
   });
 });
+
+describe('editing shows source, not rendered output', () => {
+  // The card renders markdown now, so what you SEE and what is STORED are no longer the same
+  // characters. If the editor ever showed the rendered form, saving would silently destroy the
+  // formatting: the ** would already be gone from the text being edited, and a table or a fenced
+  // block could not be converted back to source at all. These pin the split.
+  const MD = 'see **pipeline.ts** for why\n\n```js\nconst a = 1;\n```';
+
+  it('the comment editor is seeded with the raw markdown', () => {
+    const comment: MdComment = { ...baseComment, text: MD };
+    renderCard({
+      comment,
+      editor: { mode: 'comment-edit', commentId: comment.id, token: 1 },
+    });
+    const ta = document.querySelector('textarea') as HTMLTextAreaElement;
+    expect(ta).not.toBeNull();
+    expect(ta.value).toBe(MD);
+    expect(ta.value).toContain('**');
+    expect(ta.value).toContain('```');
+  });
+
+  it('the reply editor is seeded with the raw markdown', () => {
+    const comment: MdComment = {
+      ...baseComment,
+      replies: [{ id: 'r1', text: MD, author: 'Claude', timestamp: new Date().toISOString() }],
+    } as MdComment;
+    renderCard({
+      comment,
+      editor: { mode: 'reply-edit', commentId: comment.id, replyId: 'r1', token: 1 },
+    });
+    const ta = document.querySelector('textarea') as HTMLTextAreaElement;
+    expect(ta.value).toBe(MD);
+  });
+
+  it('the rendered card shows the formatting the editor keeps as source', () => {
+    const comment: MdComment = { ...baseComment, text: MD };
+    renderCard({ comment });
+    expect(document.querySelector('.mdr-comment-md strong')?.textContent).toBe('pipeline.ts');
+    expect(document.body.textContent).not.toContain('**');
+  });
+});

@@ -449,6 +449,7 @@ export const CommentCard = memo(function CommentCard({
             <MarkdownText
               text={comment.text}
               innerRef={textRef}
+              expanded={expanded}
               className={`mdr-comment-md text-sm leading-relaxed ${
                 isResolved ? 'text-content-muted line-through' : 'text-content'
               } ${!isTextExpanded ? 'line-clamp-4' : ''}`}
@@ -641,6 +642,7 @@ export const CommentCard = memo(function CommentCard({
                   <>
                     <MarkdownText
                       text={reply.text}
+                      expanded={expanded}
                       className="mdr-comment-md text-content-secondary leading-relaxed"
                     />
                     <div className="mt-1 flex items-center justify-between gap-2">
