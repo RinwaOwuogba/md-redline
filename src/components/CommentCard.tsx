@@ -48,6 +48,9 @@ interface Props {
    * this card. Drives the "new" emphasis on the compact summary line, which is
    * the only place a reply can be present but unread. */
   unreadReplyIds?: ReadonlySet<string>;
+  /** Rendered inside an expanded thread (ThreadModal). The body is never clamped there: the
+   * whole point of expanding is to read all of it, so a "Show more" toggle would be noise. */
+  expanded?: boolean;
 }
 
 const collapsedChevron = (
@@ -124,6 +127,7 @@ export const CommentCard = memo(function CommentCard({
   onReanchorToSelection,
   compact = false,
   unreadReplyIds,
+  expanded = false,
 }: Props) {
   const { settings } = useSettings();
   const COMMENT_MAX_LENGTH = settings.commentMaxLength;
@@ -134,7 +138,9 @@ export const CommentCard = memo(function CommentCard({
   const [editText, setEditText] = useState(comment.text);
   const [replyText, setReplyText] = useState('');
   const [editReplyText, setEditReplyText] = useState('');
-  const [isTextExpanded, setIsTextExpanded] = useState(false);
+  const [isTextExpandedByUser, setIsTextExpanded] = useState(false);
+  // An expanded thread shows the body in full. The per-card toggle still works everywhere else.
+  const isTextExpanded = expanded || isTextExpandedByUser;
   // A div, not a p: the body is rendered markdown now and may contain block elements
   // (lists, tables, fenced blocks), which are invalid inside <p>.
   const textRef = useRef<HTMLDivElement>(null);
@@ -447,7 +453,7 @@ export const CommentCard = memo(function CommentCard({
                 isResolved ? 'text-content-muted line-through' : 'text-content'
               } ${!isTextExpanded ? 'line-clamp-4' : ''}`}
             />
-            {(isClamped || isTextExpanded) && (
+            {!expanded && (isClamped || isTextExpanded) && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();

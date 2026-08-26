@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { MdComment } from '../types';
 import type { SidebarCommentEditorState } from '../lib/comment-editor-state';
 import { CommentCard } from './CommentCard';
+import { ThreadModal } from './ThreadModal';
 
 export interface ThreadCardProps {
   thread: MdComment;
@@ -76,6 +77,11 @@ export function ThreadCard({
   // Internal editor state used when no external editor management is provided.
   const [internalEditor, setInternalEditor] = useState<SidebarCommentEditorState>(null);
 
+  // Expanded ("chat window") view. Local state rather than the app-level useModalState: expansion
+  // belongs to one thread, and routing it through a single global activeModal would make two
+  // threads unable to be reasoned about independently.
+  const [expanded, setExpanded] = useState(false);
+
   const externalEditorMode = externalEditor !== undefined;
 
   const editor = externalEditorMode ? (externalEditor ?? null) : internalEditor;
@@ -99,14 +105,9 @@ export function ThreadCard({
     ? (externalCloseEditor ?? (() => {}))
     : () => setInternalEditor(null);
 
-  return (
-    <div
-      ref={divRef}
-      tabIndex={-1}
-      data-comment-card-id={thread.id}
-      className="outline-none rounded-lg focus-visible:ring-2 focus-visible:ring-primary-ring"
-    >
+  const card = (
       <CommentCard
+        expanded={expanded}
         comment={thread}
         isActive={active}
         anchorMissing={anchorMissing}
@@ -132,6 +133,39 @@ export function ThreadCard({
         compact={compact}
         unreadReplyIds={unreadReplyIds}
       />
+  );
+
+  return (
+    <div
+      ref={divRef}
+      tabIndex={-1}
+      data-comment-card-id={thread.id}
+      className="outline-none rounded-lg focus-visible:ring-2 focus-visible:ring-primary-ring"
+    >
+      {/* The card moves INTO the modal rather than being rendered twice. Two live CommentCards for
+          one thread would duplicate data-comment-card-id, which the rail uses to scroll a thread
+          into view, and would give the editor two places to be open at once. */}
+      {expanded ? (
+        <ThreadModal
+          open
+          onClose={() => setExpanded(false)}
+          title={thread.anchor ? `Thread on “${thread.anchor.slice(0, 60)}”` : 'Comment thread'}
+        >
+          {card}
+        </ThreadModal>
+      ) : (
+        <>
+          {card}
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label="Expand thread"
+            className="mt-1 text-xs text-content-muted hover:text-content px-1 py-0.5 rounded"
+          >
+            Expand
+          </button>
+        </>
+      )}
     </div>
   );
 }
