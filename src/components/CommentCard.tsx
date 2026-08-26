@@ -354,7 +354,13 @@ export const CommentCard = memo(function CommentCard({
           }
           className={`comment-quote flex-1 min-w-0 line-clamp-2 ${isResolved ? 'comment-quote-resolved' : ''}`}
         >
-          &ldquo;{comment.recoveredAnchor ?? comment.anchor}&rdquo;
+          {comment.anchor === '' && !comment.recoveredAnchor ? (
+            // A document-level note has no phrase to quote. Empty quote marks would read as a
+            // comment whose anchor was lost; say what it is about instead.
+            <span className="italic">on the whole document</span>
+          ) : (
+            <>&ldquo;{comment.recoveredAnchor ?? comment.anchor}&rdquo;</>
+          )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {sent && (

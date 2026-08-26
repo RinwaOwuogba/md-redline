@@ -785,6 +785,19 @@ export function insertComment(
     ...(extras?.sessionId ? { sessionId: extras.sessionId } : {}),
   };
 
+  // A DOCUMENT-LEVEL comment: about the plan as a whole, not about any phrase in it. An empty
+  // anchor is the signal, and it is handled here rather than falling through to the search, which
+  // would be asked to locate the empty string. The marker goes at the very top of the file, ahead
+  // of any frontmatter, so it never disturbs the document's own structure or another marker's
+  // offsets.
+  //
+  // Without this there was no way to say something about the whole document. The workaround was to
+  // anchor a general remark to an arbitrary full stop and explain that it was not about that
+  // sentence, which is a note the reader has to apologise for.
+  if (anchor === '') {
+    return serializeComment(comment) + '\n' + rawMarkdown;
+  }
+
   // Find the anchor text in the CLEAN markdown (no comment markers),
   // then map the position back to the raw markdown.
   const { cleanMarkdown, cleanToRawOffset } = parseComments(rawMarkdown);
@@ -2054,6 +2067,10 @@ export function detectMissingAnchors(
     // Position recovery already found replacement text for this marker. The
     // comment is re-anchored, not orphaned, and carries its own badge.
     if (c.recoveredAnchor) continue;
+    // A document-level comment (empty anchor) points at the document, not at a phrase inside it,
+    // so there is nothing that could stop resolving. Searching for '' would "find" it at offset 0
+    // by accident; skipping says why.
+    if (c.anchor === '') continue;
     if (anchorResolves(c.anchor, plain, mermaidText)) continue;
     missing.add(c.id);
   }

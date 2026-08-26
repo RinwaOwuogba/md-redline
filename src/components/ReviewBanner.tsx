@@ -6,6 +6,12 @@ import type { ShowToast } from '../hooks/useToast';
 
 interface ReviewBannerProps {
   sessions: ReviewSession[];
+  /**
+   * The file on screen. The banner is about the document you are looking at, so with several
+   * plans open it must show that document's session — not one bar per open session stacked in
+   * the header, which is what it did before and made the header grow with every plan.
+   */
+  activeFilePath?: string;
   commentCounts: Map<string, number>;
   agentCommentCounts?: Map<string, number>;
   /** Called after a successful handoff so the parent can capture diff snapshots for the session's files. */
@@ -48,6 +54,7 @@ async function readErrorMessage(res: Response): Promise<string> {
 
 export function ReviewBanner({
   sessions,
+  activeFilePath,
   commentCounts,
   agentCommentCounts,
   onHandoffSuccess,
@@ -247,7 +254,14 @@ export function ReviewBanner({
   // written and handed off with no way to know whether anything was listening. Say it explicitly.
   // Nothing is lost while unattached — /batch queues (see queueBatch in server/review-sessions.ts)
   // and delivers on the next agent poll — so the wording is "queued", not "failed".
-  if (sessions.length === 0) {
+  // Narrow to the document on screen. A session can cover several files, so membership is by
+  // filePaths, not identity. With no activeFilePath (an older caller) nothing is filtered, so
+  // behaviour is unchanged for them.
+  const visible = activeFilePath
+    ? sessions.filter((s) => s.filePaths.includes(activeFilePath))
+    : sessions;
+
+  if (visible.length === 0) {
     return (
       <div
         className="sticky top-0 z-40 border-b border-border bg-surface-inset px-4 py-1.5 text-xs text-content-muted"
@@ -269,7 +283,7 @@ export function ReviewBanner({
       className="sticky top-0 z-40 border-b border-border bg-surface-secondary px-4 py-2 text-content"
       data-testid="review-banner"
     >
-      {sessions.map((s) => {
+      {visible.map((s) => {
         // Unified agent-reviewing banner: covers both wait-mode (pending ask) and
         // fire-and-forget. Shape is always the same; only the button label differs.
         if (s.origin === 'agent') {

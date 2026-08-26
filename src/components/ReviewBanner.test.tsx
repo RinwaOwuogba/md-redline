@@ -899,3 +899,53 @@ describe('Agent session Done button', () => {
     expect(screen.getByText(/Codex is reviewing/)).not.toBeNull();
   });
 });
+
+describe('one banner for the document on screen', () => {
+  const session = (id: string, files: string[]) => ({
+    id,
+    filePaths: files,
+    status: 'open' as const,
+    origin: 'user' as const,
+    waitingForAgent: false,
+    sentCommentIds: [],
+    createdAt: new Date().toISOString(),
+  });
+
+  const renderWith = (sessions: unknown[], activeFilePath?: string) =>
+    render(
+      <ReviewBanner
+        sessions={sessions as never}
+        activeFilePath={activeFilePath}
+        commentCounts={new Map()}
+        onHandoffSuccess={() => {}}
+        onResolved={() => {}}
+        commentIdsByFile={new Map()}
+      />,
+    );
+
+  it('shows one banner, not one per open plan', () => {
+    // The header used to grow with every open session, stacking bars for documents that were not
+    // even on screen.
+    const { container } = renderWith(
+      [session('s1', ['/plans/a.md']), session('s2', ['/plans/b.md'])],
+      '/plans/a.md',
+    );
+    expect(container.querySelectorAll('[data-testid="review-banner"]').length).toBe(1);
+  });
+
+  it('falls back to the idle state when the active file has no session', () => {
+    // Another plan being under review says nothing about this one.
+    const { container } = renderWith([session('s1', ['/plans/other.md'])], '/plans/a.md');
+    expect(container.querySelector('[data-testid="review-banner-idle"]')).not.toBeNull();
+  });
+
+  it('matches a session that covers several files', () => {
+    const { container } = renderWith([session('s1', ['/plans/a.md', '/plans/b.md'])], '/plans/b.md');
+    expect(container.querySelector('[data-testid="review-banner"]')).not.toBeNull();
+  });
+
+  it('without an activeFilePath nothing is filtered, so older callers are unaffected', () => {
+    const { container } = renderWith([session('s1', ['/plans/a.md'])]);
+    expect(container.querySelector('[data-testid="review-banner"]')).not.toBeNull();
+  });
+});

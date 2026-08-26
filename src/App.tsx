@@ -2892,6 +2892,7 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <ReviewBanner
           sessions={reviewSessions}
+          activeFilePath={activeFilePath ?? undefined}
           commentCounts={commentCounts}
           agentCommentCounts={agentCommentCounts}
           onHandoffSuccess={handleReviewHandoffSuccess}
@@ -3147,6 +3148,7 @@ export default function App() {
                           {railShown && (
                             <CommentsRail
                               railWidth={geometry.railWidth}
+                              onAddDocumentComment={(text) => handleAddComment('', text)}
                               density={railDensity}
                               scrollRef={containerRef as RefObject<HTMLElement | null>}
                               layout={marginLayout}

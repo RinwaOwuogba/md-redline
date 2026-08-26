@@ -17,6 +17,8 @@ import {
 interface CommentsRailProps {
   /** Computed by pageGeometry: RAIL at the floor, wider where the canvas has room to spare. */
   railWidth?: number;
+  /** Save a note about the document as a whole (list density only — it owns the composer). */
+  onAddDocumentComment?: (text: string) => void;
   density: RailDensity;
   scrollRef: React.RefObject<HTMLElement | null>;
   layout: MarginLayout;
@@ -57,7 +59,7 @@ interface CommentsRailProps {
  * caller only decides whether the rail can show at all.
  */
 export function CommentsRail(props: CommentsRailProps) {
-  const { density, scrollRef, railWidth } = props;
+  const { density, scrollRef, railWidth, onAddDocumentComment } = props;
 
   // When anchored density has no cards to place, the page geometry collapses
   // the gutter so the rail root now overlaps the prose. It is invisible
@@ -93,6 +95,7 @@ export function CommentsRail(props: CommentsRailProps) {
         >
           <div className="flex-1 min-h-0 bg-surface-raised border border-border rounded-lg overflow-hidden">
             <CommentListSurface
+          onAddDocumentComment={onAddDocumentComment}
               comments={props.allComments}
               activeCommentId={props.activeCommentId}
               missingAnchors={props.missingAnchors}
