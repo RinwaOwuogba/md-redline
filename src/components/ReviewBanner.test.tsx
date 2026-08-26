@@ -54,7 +54,7 @@ describe('ReviewBanner', () => {
     expect(container.textContent).toContain('spec-b.md');
   });
 
-  it('renders nothing when there are no sessions', () => {
+  it('says so explicitly when no agent is attached', () => {
     const { container } = render(
       <ReviewBanner
         sessions={[]}
@@ -64,7 +64,12 @@ describe('ReviewBanner', () => {
         commentIdsByFile={new Map()}
       />,
     );
-    expect(container.firstChild).toBeNull();
+    // Was `toBeNull()`. Rendering nothing made "no agent attached" indistinguishable from
+    // "the banner has not loaded", and a reader cannot see an absence — comments were handed off
+    // with no way to tell whether anything was listening. The idle state is now explicit.
+    expect(container.firstChild).not.toBeNull();
+    expect(container.textContent).toContain('No agent attached');
+    expect(container.textContent).toContain('delivered when one connects');
   });
 
   it('Send batch POSTs to /batch with prompt and commentIds', async () => {

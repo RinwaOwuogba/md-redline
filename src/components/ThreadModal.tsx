@@ -42,7 +42,7 @@ export function ThreadModal({ open, onClose, title, children }: ThreadModalProps
       aria-modal="true"
       aria-label={title ?? 'Comment thread'}
       data-testid="thread-modal"
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-8"
       // Only a click on the backdrop itself closes. Without the target check, a click that starts
       // inside the panel and drifts onto the backdrop (selecting text, for one) closes the thread
       // and loses whatever was being typed.
@@ -50,8 +50,8 @@ export function ThreadModal({ open, onClose, title, children }: ThreadModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl rounded-lg border border-border-subtle bg-surface shadow-xl">
-        <div className="flex items-center justify-between border-b border-border-subtle px-3 py-2">
+      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface shadow-xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-3 py-2">
           <span className="text-xs text-content-muted">{title ?? 'Comment thread'}</span>
           <button
             type="button"
@@ -62,7 +62,7 @@ export function ThreadModal({ open, onClose, title, children }: ThreadModalProps
             ✕
           </button>
         </div>
-        <div className="p-2">{children}</div>
+        <div className="overflow-y-auto p-2">{children}</div>
       </div>
     </div>
   );

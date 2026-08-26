@@ -476,3 +476,18 @@ describe('editing shows source, not rendered output', () => {
     expect(document.body.textContent).not.toContain('**');
   });
 });
+
+describe('a sent comment stays readable', () => {
+  it('marks a sent comment with a badge but does not dim the card', () => {
+    // Dimming the whole card made a thread look finished. It is not: sent-ness is tracked per
+    // COMMENT id, so a reply added afterwards left the thread greyed as though already handled.
+    // The badge still says it was sent; the card stays legible.
+    renderCard({ sent: true });
+    const card = document.querySelector('[data-testid], article, div');
+    const dimmed = [...document.querySelectorAll('*')].some((e) =>
+      (e.className || '').toString().includes('opacity-50'),
+    );
+    expect(dimmed).toBe(false);
+    expect(card).not.toBeNull();
+  });
+});

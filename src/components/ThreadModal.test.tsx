@@ -59,4 +59,23 @@ describe('ThreadModal', () => {
     fireEvent.click(screen.getByLabelText('Close thread'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('is vertically centred and capped, so the app header cannot cover it', () => {
+    // It used to be items-start with the backdrop scrolling, which put the panel under the
+    // sticky header and clipped the top of the thread.
+    render(<ThreadModal open onClose={() => {}}>x</ThreadModal>);
+    const backdrop = screen.getByTestId('thread-modal');
+    expect(backdrop.className).toContain('items-center');
+    expect(backdrop.className).not.toContain('items-start');
+    const panel = backdrop.firstElementChild as HTMLElement;
+    expect(panel.className).toContain('max-h-[85vh]');
+  });
+
+  it('scrolls the panel body, not the backdrop', () => {
+    render(<ThreadModal open onClose={() => {}}>x</ThreadModal>);
+    const backdrop = screen.getByTestId('thread-modal');
+    expect(backdrop.className).not.toContain('overflow-y-auto');
+    const body = backdrop.querySelector('.overflow-y-auto');
+    expect(body).not.toBeNull();
+  });
 });

@@ -242,7 +242,27 @@ export function ReviewBanner({
     [onResolved, showToast],
   );
 
-  if (sessions.length === 0) return null;
+  // Returning null here used to be the whole "no agent" state, which meant the armed and unarmed
+  // cases were told apart by the ABSENCE of a bar. A reader cannot see an absence: comments were
+  // written and handed off with no way to know whether anything was listening. Say it explicitly.
+  // Nothing is lost while unattached — /batch queues (see queueBatch in server/review-sessions.ts)
+  // and delivers on the next agent poll — so the wording is "queued", not "failed".
+  if (sessions.length === 0) {
+    return (
+      <div
+        className="sticky top-0 z-40 border-b border-border bg-surface-inset px-4 py-1.5 text-xs text-content-muted"
+        data-testid="review-banner-idle"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block h-1.5 w-1.5 rounded-full bg-content-faint"
+            aria-hidden="true"
+          />
+          No agent attached — comments are saved and will be delivered when one connects.
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
