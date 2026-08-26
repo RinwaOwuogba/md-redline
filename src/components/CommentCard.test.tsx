@@ -491,3 +491,37 @@ describe('a sent comment stays readable', () => {
     expect(card).not.toBeNull();
   });
 });
+
+describe('replies read as a conversation, not a nested list', () => {
+  const withReplies: MdComment = {
+    ...baseComment,
+    replies: [
+      { id: 'r1', text: 'first reply', author: 'Claude', timestamp: new Date().toISOString() },
+      { id: 'r2', text: 'second reply', author: 'User', timestamp: new Date().toISOString() },
+    ],
+  } as MdComment;
+
+  it('does not indent replies behind a rail', () => {
+    // CommentReply carries no replies of its own, so the indent was decorating a flat list rather
+    // than showing structure — and it contradicted the ruling that a thread reads as a chat.
+    renderCard({ comment: withReplies });
+    const container = document.querySelector('[data-reply-id]')?.parentElement as HTMLElement;
+    expect(container).not.toBeNull();
+    expect(container.className).not.toContain('border-l-2');
+    expect(container.className).not.toContain('pl-3');
+  });
+
+  it('separates the opening message from the replies with a single rule', () => {
+    renderCard({ comment: withReplies });
+    const container = document.querySelector('[data-reply-id]')?.parentElement as HTMLElement;
+    expect(container.className).toContain('border-t');
+  });
+
+  it('still shows every reply with its own author', () => {
+    renderCard({ comment: withReplies });
+    expect(document.querySelectorAll('[data-reply-id]').length).toBe(2);
+    expect(document.body.textContent).toContain('first reply');
+    expect(document.body.textContent).toContain('second reply');
+    expect(document.body.textContent).toContain('Claude');
+  });
+});

@@ -582,9 +582,12 @@ export const CommentCard = memo(function CommentCard({
         )}
       </div>
 
-      {/* Replies thread */}
+      {/* Replies thread — FLAT, not nested. CommentReply has no `replies` of its own (the data is
+          one level deep), so an indent rail was decorating a list rather than showing structure.
+          A thread reads as a conversation: the comment is the first message, replies follow at the
+          same indent with their own author dot and timestamp, and one rule separates them. */}
       {!compact && replies.length > 0 && (
-        <div className="mx-3 mb-2 border-l-2 border-border-subtle pl-3 space-y-2">
+        <div className="mx-3 mb-2 space-y-2 border-t border-border-subtle pt-2">
           {replies.map((reply) => {
             const replyTimeAgo = timeAgo(reply.timestamp);
             return (
