@@ -203,3 +203,53 @@ describe('focus request against an active search', () => {
     );
   });
 });
+
+describe('commenting on the whole document', () => {
+  it('renders the empty state without crashing', async () => {
+    // The regression this guards: the document-comment composer's useState calls were added BELOW
+    // this component's early return for the empty state. Hooks skipped on that path changed the
+    // hook order, React threw, and the entire view failed to render — with two plans open, neither
+    // appeared. Any conditional hook reintroduces exactly this.
+    const { container } = renderSurface({ comments: [] });
+    await waitFor(() => expect(container.firstChild).not.toBeNull());
+  });
+
+  it('offers the control only when a handler is supplied', () => {
+    renderSurface({});
+    expect(screen.queryByLabelText('Comment on the whole document')).toBeNull();
+    cleanup();
+    renderSurface({ onAddDocumentComment: vi.fn() });
+    expect(screen.getByLabelText('Comment on the whole document')).not.toBeNull();
+  });
+
+  it('saves a document note with no anchor, then closes the composer', async () => {
+    const onAddDocumentComment = vi.fn();
+    renderSurface({ onAddDocumentComment });
+    fireEvent.click(screen.getByLabelText('Comment on the whole document'));
+    const box = await waitFor(() => screen.getByPlaceholderText('A note about this document as a whole…'));
+    fireEvent.change(box, { target: { value: '  a note about the plan  ' } });
+    fireEvent.click(screen.getByText('Comment'));
+    expect(onAddDocumentComment).toHaveBeenCalledWith('a note about the plan');
+    expect(screen.queryByTestId('doc-comment-composer')).toBeNull();
+  });
+
+  it('will not save an empty note', async () => {
+    const onAddDocumentComment = vi.fn();
+    renderSurface({ onAddDocumentComment });
+    fireEvent.click(screen.getByLabelText('Comment on the whole document'));
+    await waitFor(() => screen.getByTestId('doc-comment-composer'));
+    fireEvent.click(screen.getByText('Comment'));
+    expect(onAddDocumentComment).not.toHaveBeenCalled();
+  });
+
+  it('Escape abandons the note', async () => {
+    const onAddDocumentComment = vi.fn();
+    renderSurface({ onAddDocumentComment });
+    fireEvent.click(screen.getByLabelText('Comment on the whole document'));
+    const box = await waitFor(() => screen.getByPlaceholderText('A note about this document as a whole…'));
+    fireEvent.change(box, { target: { value: 'never mind' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(screen.queryByTestId('doc-comment-composer')).toBeNull();
+    expect(onAddDocumentComment).not.toHaveBeenCalled();
+  });
+});

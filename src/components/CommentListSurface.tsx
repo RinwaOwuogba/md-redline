@@ -104,6 +104,19 @@ export function CommentListSurface({
 }: Props) {
   const activeRef = useRef<HTMLDivElement>(null);
   const commentRefs = useRef(new Map<string, HTMLDivElement>());
+  // Declared with the other hooks, above every early return. CommentListSurface returns early for
+  // the empty state, so hooks placed below that point are skipped on some renders — React then
+  // throws on the changed hook order and the whole view fails to render.
+  const [docComposing, setDocComposing] = useState(false);
+  const [docText, setDocText] = useState('');
+  const saveDocComment = () => {
+    const trimmed = docText.trim();
+    if (!trimmed || !onAddDocumentComment) return;
+    onAddDocumentComment(trimmed);
+    setDocText('');
+    setDocComposing(false);
+  };
+
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [activeEditor, setActiveEditor] = useState<SidebarCommentEditorState>(null);
@@ -304,16 +317,6 @@ export function CommentListSurface({
     { key: 'open', label: 'Open' },
     { key: 'resolved', label: 'Resolved' },
   ];
-
-  const [docComposing, setDocComposing] = useState(false);
-  const [docText, setDocText] = useState('');
-  const saveDocComment = () => {
-    const trimmed = docText.trim();
-    if (!trimmed || !onAddDocumentComment) return;
-    onAddDocumentComment(trimmed);
-    setDocText('');
-    setDocComposing(false);
-  };
 
   return (
     <div className="flex flex-col h-full">
